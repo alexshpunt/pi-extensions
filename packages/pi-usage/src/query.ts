@@ -561,9 +561,9 @@ export async function resolveUsageAuth(
   // Virtual model auth can contain unrelated model-specific Authorization overrides.
   // Only provider auth is meaningful for this provider-scoped quota request.
   const currentModel = !virtualModel && ctx.model?.provider === adapter.id ? ctx.model : undefined;
-  const resolveCurrentModelAuth = async (): Promise<RequestAuth | undefined> => {
-    if (!currentModel || typeof registry.getApiKeyAndHeaders !== "function") return undefined;
-    const result = await readRuntimeAuth(() => registry.getApiKeyAndHeaders?.(currentModel));
+  const resolveModelAuth = async (target: PiModel | undefined): Promise<RequestAuth | undefined> => {
+    if (!target || typeof registry.getApiKeyAndHeaders !== "function") return undefined;
+    const result = await readRuntimeAuth(() => registry.getApiKeyAndHeaders?.(target));
     if (!result) return undefined;
     if (!result.ok)
       throw new Error(
@@ -578,7 +578,7 @@ export async function resolveUsageAuth(
     return adapter.id === "openai" || adapter.id === "anthropic" || authorizationFrom(result) ? result : undefined;
   };
   const resolveSelectedAuthLast = ["anthropic", "deepseek", "minimax", "minimax-cn", "openai"].includes(adapter.id);
-  if (!virtualModel && !resolveSelectedAuthLast) modelAuth = await guard.wait(resolveCurrentModelAuth);
+  if (!virtualModel && !resolveSelectedAuthLast) modelAuth = await guard.wait(() => resolveModelAuth(currentModel));
   if (typeof registry.getProviderAuth !== "function") {
     throw new Error("pi-usage requires Pi 0.81.0 or newer to validate resolved provider auth.");
   }
@@ -597,7 +597,14 @@ export async function resolveUsageAuth(
   if (virtualModel && providerResult?.auth.baseUrl) model = { ...model, baseUrl: providerResult.auth.baseUrl };
   // Providers with credential-change retries read selected-model auth last so a rotation during
   // provider-origin validation cannot leave the earlier credential queued for the usage request.
-  if (resolveSelectedAuthLast) modelAuth = await guard.wait(resolveCurrentModelAuth);
+  if (resolveSelectedAuthLast) modelAuth = await guard.wait(() => resolveModelAuth(currentModel));
+  if (
+    adapter.id === "github-copilot" &&
+    !currentModel &&
+    copilotEnterpriseInferenceTenant(providerResult?.auth.baseUrl)
+  ) {
+    modelAuth = await guard.wait(() => resolveModelAuth(model));
+  }
   if (modelAuth?.baseUrl && !hasOfficialUrlOrigin(modelAuth.baseUrl, adapter.id)) {
     throw new Error(
       `${adapter.displayName} usage cannot send model-resolved proxy credentials to the official usage endpoint.`,
@@ -689,7 +696,6 @@ export async function resolveUsageAuth(
         providerAuth: providerResult?.auth,
         modelAuth,
         catalogBaseUrl: provider?.baseUrl,
-        selectedModel: currentModel !== undefined,
         customProvider:
           registry.getRegisteredProviderConfig?.(adapter.id) !== undefined ||
           registry.getRegisteredNativeProvider?.(adapter.id) !== undefined,

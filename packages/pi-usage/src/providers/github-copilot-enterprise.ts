@@ -13,7 +13,6 @@ type CopilotRuntime = {
   providerAuth?: RuntimeAuth;
   modelAuth?: RuntimeAuth;
   catalogBaseUrl?: string;
-  selectedModel: boolean;
   customProvider: boolean;
 };
 
@@ -40,8 +39,25 @@ function asRecord(value: unknown): Record<string, unknown> | undefined {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
 }
 
-function hasRuntimeHeaders(auth: RuntimeAuth): boolean {
-  return Object.keys(auth.headers ?? {}).length > 0;
+// Pi 1.8's native Copilot model catalog includes this client metadata on every
+// model. It is an allowlist for verification only, never sent to the account API.
+const nativeCopilotHeaders: Readonly<Record<string, string>> = {
+  "user-agent": "GitHubCopilotChat/0.35.0",
+  "editor-version": "vscode/1.107.0",
+  "editor-plugin-version": "copilot-chat/0.35.0",
+  "copilot-integration-id": "vscode-chat",
+};
+
+function trustedModelHeaders(headers: RuntimeAuth["headers"]): boolean {
+  const values = Object.entries(headers ?? {}).map(([name, value]) => [name.toLowerCase(), value] as const);
+  return (
+    values.length === 0 ||
+    (values.length === Object.keys(nativeCopilotHeaders).length &&
+      new Set(values.map(([name]) => name)).size === values.length &&
+      values.every(
+        ([name, value]) => Object.hasOwn(nativeCopilotHeaders, name) && nativeCopilotHeaders[name] === value,
+      ))
+  );
 }
 
 /** Never infer the account host from the inference URL, an override or a token's contents. */
@@ -78,15 +94,14 @@ export function resolveCopilotEnterpriseAuth(
     !tenant ||
     !provider ||
     provider.apiKey !== activeAccess ||
-    hasRuntimeHeaders(provider)
+    Object.keys(provider.headers ?? {}).length > 0
   )
     throw unsafe();
   if (
-    runtime.selectedModel &&
-    (!modelAuth ||
-      modelAuth.apiKey !== activeAccess ||
-      copilotEnterpriseInferenceTenant(modelAuth.baseUrl) !== tenant ||
-      hasRuntimeHeaders(modelAuth))
+    !modelAuth ||
+    modelAuth.apiKey !== activeAccess ||
+    copilotEnterpriseInferenceTenant(modelAuth.baseUrl) !== tenant ||
+    !trustedModelHeaders(modelAuth.headers)
   )
     throw unsafe();
   // The native catalog is public; the runtime auth above must be tenant-specific regardless.
@@ -98,7 +113,7 @@ export function resolveCopilotEnterpriseAuth(
     throw unsafe();
   if (
     !["openai-completions", "openai-responses", "anthropic-messages"].includes(model.api) ||
-    Object.keys(model.headers ?? {}).length > 0
+    !trustedModelHeaders(model.headers)
   )
     throw unsafe();
 

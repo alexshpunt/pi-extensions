@@ -19,7 +19,14 @@ const adapter = (() => {
 const catalog = "https://api.individual.githubcopilot.com";
 const tenant = "sample-fixture.ghe.com";
 const inference = `https://copilot-api.${tenant}`;
+const nativeHeaders = {
+  "User-Agent": "GitHubCopilotChat/0.35.0",
+  "Editor-Version": "vscode/1.107.0",
+  "Editor-Plugin-Version": "copilot-chat/0.35.0",
+  "Copilot-Integration-Id": "vscode-chat",
+};
 const model = {
+  headers: nativeHeaders,
   id: "gpt-5.4",
   name: "GPT-5.4",
   provider: "github-copilot",
@@ -48,7 +55,7 @@ function resolveFixture({
   modelBase = catalog,
   modelRuntimeUrl = baseUrl,
   source = "OAuth",
-  headers,
+  headers = nativeHeaders,
   access = credential.access,
   current = true,
 }: {
@@ -143,7 +150,8 @@ test("rejects ambiguous, mismatched and untrusted Enterprise auth without fallin
       { baseUrl: `https://guest@copilot-api.${tenant}` },
       { modelBase: "https://proxy.example.org" },
       { modelRuntimeUrl: "https://copilot-api.other-fixture.ghe.com" },
-      { headers: { authorization: null } },
+      { headers: { ...nativeHeaders, authorization: null } },
+      { headers: { ...nativeHeaders, "User-Agent": "custom-value" } },
       { candidates: [] },
       { candidates: [credential, { ...credential, enterpriseUrl: "github.com" }] },
       { candidates: [credential, { ...credential, refresh: `gho_${"X".repeat(36)}` }] },
