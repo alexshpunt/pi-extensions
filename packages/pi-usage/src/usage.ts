@@ -430,6 +430,7 @@ export default function usageExtension(pi: ExtensionAPI, dependencies: UsageExte
     const requiresRequestBoundaryGuard =
       apiRequest !== undefined ||
       adapter.targets !== undefined ||
+      auth?.copilotEnterprise !== undefined ||
       [
         "anthropic",
         "baseten",

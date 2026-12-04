@@ -52,6 +52,8 @@ export interface ResolvedUsageAuth {
   openaiClientId?: string;
   openaiCompanion?: { headers: Record<string, string> };
   openaiUseCodexUsage?: boolean;
+  /** Verified from the exact selected native OAuth account; never sent across the usage API. */
+  copilotEnterprise?: import("./providers/github-copilot-enterprise.js").GitHubCopilotEnterpriseAuth;
   apiKey?: string;
   headers: Record<string, string>;
   fingerprint: string;

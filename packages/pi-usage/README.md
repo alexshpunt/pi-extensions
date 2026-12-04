@@ -41,6 +41,26 @@ pi -e ./packages/pi-usage
 
 The package declares `dist/index.ts`, so an unbuilt local checkout must run the build before Pi loads the package directory.
 
+### Herdr native Windows build
+
+This fork also reads the signed-in GitHub Enterprise Cloud account on GHE.com.
+The selected Pi OAuth access and the resolved Copilot inference tenant must match one
+unambiguous credential before the extension sends one authenticated account request.
+The response supplies personal credits used and, when reported, a reset. It does not
+identify a separate personal credit budget, so this path never computes a percentage.
+
+To build the archive from a locked install, run from the monorepo root:
+
+```bash
+npm ci --ignore-scripts --workspace @narumitw/pi-tui-kit --workspace @narumitw/pi-usage --include-workspace-root
+npm run build --workspace @narumitw/pi-tui-kit
+npm run build --workspace @narumitw/pi-usage
+python3 packages/pi-usage/scripts/package-herdr-windows.py pi-usage-herdr-windows.zip
+```
+
+The script includes the runtime and dependency licenses and prints the SHA-256
+that Herdr pins. It does not publish to npm or include Pi itself.
+
 ## 🚀 Quick start
 
 Run `/usage` in TUI or RPC mode to inspect the active provider, refresh its usage, or choose another configured provider.

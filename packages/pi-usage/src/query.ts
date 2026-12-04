@@ -13,6 +13,11 @@ import { commandCodeOrgId, normalizeCommandCodeUsagePayload } from "./providers/
 import { normalizeDeepSeekBalancePayload } from "./providers/deepseek.js";
 import { createFireworksAdapter } from "./providers/fireworks.js";
 import { normalizeGitHubCopilotUsagePayload } from "./providers/github-copilot.js";
+import {
+  copilotEnterpriseInferenceTenant,
+  queryCopilotEnterpriseUsage,
+  resolveCopilotEnterpriseAuth,
+} from "./providers/github-copilot-enterprise.js";
 import { normalizeKimiCodingUsagePayload } from "./providers/kimi-coding.js";
 import { type MiniMaxProviderId, miniMaxUsageKind, normalizeMiniMaxUsagePayload } from "./providers/minimax.js";
 import {
@@ -187,7 +192,8 @@ export const SUPPORTED_ADAPTERS: readonly UsageProviderAdapter[] = [
       kind: "consumer-subscription",
       label: "GitHub Copilot account allowance",
     },
-    async query(auth, signal, timeoutMs) {
+    async query(auth, signal, timeoutMs, guard) {
+      if (auth.copilotEnterprise) return queryCopilotEnterpriseUsage(auth, signal, timeoutMs, guard);
       const payload = await fetchProviderJson(
         GITHUB_COPILOT_USAGE_URL,
         auth,
@@ -540,6 +546,8 @@ export async function resolveUsageAuth(
       return await guard.wait(operation);
     } catch (error) {
       guard.check();
+      if (adapter.id === "github-copilot")
+        throw new Error("GitHub Copilot runtime authentication could not be resolved.");
       if (adapter.id !== "anthropic") throw error;
       throw Object.assign(
         new Error("Anthropic runtime authentication could not be resolved; retry /login anthropic."),
@@ -561,7 +569,9 @@ export async function resolveUsageAuth(
       throw new Error(
         adapter.id === "anthropic"
           ? "Anthropic model authentication could not be resolved."
-          : redactUsageError(result.error),
+          : adapter.id === "github-copilot"
+            ? "GitHub Copilot model authentication could not be resolved."
+            : redactUsageError(result.error),
       );
     // Native plan status must inspect explicit empty/null Authorization overrides, not fall
     // back to provider OAuth when the selected model removes or replaces its authorization.
@@ -622,7 +632,9 @@ export async function resolveUsageAuth(
           headers: resolved.headers,
           baseUrl: effectiveBaseUrl,
           env,
-          source,
+          source: resolved.copilotEnterprise
+            ? JSON.stringify([source, resolved.copilotEnterprise.tenant, resolved.copilotEnterprise.expires])
+            : source,
           providerAuth: preservedAuth,
         },
         salt,
@@ -668,7 +680,27 @@ export async function resolveUsageAuth(
     if (!offered.ok) {
       throw new Error("GitHub Copilot OAuth credential discovery failed closed.");
     }
-    return finalize(resolveGitHubCopilotUsageAuth(auth, model, salt, offered.candidates, offered.offeredCount === 0));
+    const activeAccess = bearerToken(headerValue(auth.headers, "Authorization")) ?? auth.apiKey;
+    if (!activeAccess) throw new Error("GitHub Copilot OAuth credentials were incomplete.");
+    const enterprise = resolveCopilotEnterpriseAuth(
+      model,
+      {
+        source: providerResult?.source,
+        providerAuth: providerResult?.auth,
+        modelAuth,
+        catalogBaseUrl: provider?.baseUrl,
+        selectedModel: currentModel !== undefined,
+        customProvider:
+          registry.getRegisteredProviderConfig?.(adapter.id) !== undefined ||
+          registry.getRegisteredNativeProvider?.(adapter.id) !== undefined,
+      },
+      activeAccess,
+      offered.candidates,
+      isPublicGitHubDomain,
+    );
+    return finalize(
+      enterprise ?? resolveGitHubCopilotUsageAuth(auth, model, salt, offered.candidates, offered.offeredCount === 0),
+    );
   }
   if (adapter.id === "xai") {
     const offered = await guard.wait(() =>
@@ -959,6 +991,8 @@ type StoredCredentialReader = (providerId: string) => unknown;
 
 type UsageAuthRegistry = {
   getProvider?(providerId: string): { baseUrl?: string } | undefined;
+  getRegisteredProviderConfig?(providerId: string): unknown;
+  getRegisteredNativeProvider?(providerId: string): unknown;
   getApiKeyAndHeaders?(model: PiModel): Promise<({ ok: true } & RequestAuth) | { ok: false; error: string }>;
   getProviderAuth?(providerId: string): Promise<
     | {
@@ -1168,7 +1202,10 @@ function hasOfficialUrlOrigin(value: string, providerId: string): boolean {
     if (providerId === "zai") return url.origin === "https://api.z.ai";
     if (providerId === "zai-coding-cn") return url.origin === "https://open.bigmodel.cn";
     if (providerId === "github-copilot") {
-      return url.protocol === "https:" && /^api\.[a-z0-9-]+\.githubcopilot\.com$/u.test(url.hostname);
+      return (
+        (url.protocol === "https:" && /^api\.[a-z0-9-]+\.githubcopilot\.com$/u.test(url.hostname)) ||
+        copilotEnterpriseInferenceTenant(value) !== undefined
+      );
     }
     return false;
   } catch {
