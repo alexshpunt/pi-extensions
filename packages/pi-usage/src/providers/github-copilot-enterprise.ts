@@ -25,7 +25,8 @@ const accountPath = "/copilot_internal/user";
 const maxPayloadBytes = 512 * 1024;
 
 function matchHost(pattern: RegExp, value: unknown): string | undefined {
-  if (typeof value !== "string" || value !== value.trim()) return undefined;
+  // Keep the ASCII comparison exact: Unicode case folding can normalize a different slug.
+  if (typeof value !== "string" || value !== value.trim() || /[^\x20-\x7e]/u.test(value)) return undefined;
   const host = pattern.exec(value)?.[1]?.toLowerCase();
   // IDNA names are not GitHub-assigned enterprise slugs.
   return host && !host.startsWith("xn--") ? host : undefined;
