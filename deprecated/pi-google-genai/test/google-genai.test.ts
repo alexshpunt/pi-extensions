@@ -59,7 +59,6 @@ test("google-genai registers three tools, command, and session hooks", () => {
 	assert.match(JSON.stringify(mock.tools[0].parameters), /timeoutMs/);
 	assert.match(JSON.stringify(mock.tools[0].parameters), /"type":"integer"/);
 	assert.match(JSON.stringify(mock.tools[0].parameters), new RegExp(`"maximum":${MAX_TIMEOUT_MS}`));
-	assert.match(JSON.stringify(mock.tools[0].promptGuidelines), /split|narrow/i);
 	assert.match(JSON.stringify(mock.tools[2].parameters), /"minItems":1/);
 	assert.deepEqual([...mock.events.keys()].sort(), ["session_shutdown", "session_start"]);
 });

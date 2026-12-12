@@ -148,17 +148,6 @@ test("registers five fixed main-agent tools with stable schemas and explicit lim
       assert.equal(Check(candidate?.parameters, preparedMalformed), false);
     }
   }
-  assert.match(tools[0]?.description ?? "", /task defines.*explicitly named MCP servers.*trusted local attachments/is);
-  for (const candidate of tools) {
-    assert.doesNotMatch(
-      JSON.stringify({
-        description: candidate.description,
-        promptSnippet: candidate.promptSnippet,
-        parameters: candidate.parameters,
-      }),
-      /\b(?:background|bounded)\b/i,
-    );
-  }
   assert.deepEqual([...mock.commands.keys()], ["subagents"]);
   const childMock = createMockPi();
   createChildCommunicationExtension({

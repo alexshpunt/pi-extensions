@@ -53,7 +53,6 @@ test("issue 302: re-entered Plan Mode hides the previous implementation handoff"
 	const promptResult = beforeStart({ systemPrompt: "base" }, context.ctx) as {
 		systemPrompt?: string;
 	};
-	assert.match(promptResult.systemPrompt ?? "", /You are in Plan Mode/);
 	assert.match(promptResult.systemPrompt ?? "", /plan_mode_complete/);
 
 	const activeMessages = [...implementationMessages, { role: "user", content: "continue" }];

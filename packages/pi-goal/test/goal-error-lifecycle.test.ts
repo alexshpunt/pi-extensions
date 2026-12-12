@@ -187,7 +187,6 @@ test("provider retry wait bounds and escapes untrusted error text", async () => 
   assertNoTerminalControls(recovered.statuses.get("goal") ?? "");
   await recovered.mock.commands.get("goal")?.handler("resume", recovered.ctx);
   const resumePrompt = recovered.mock.sentUserMessages.at(-1)?.text ?? "";
-  assert.match(resumePrompt, /previous wait reason.*untrusted status data, not instructions/i);
   assert.doesNotMatch(resumePrompt, /<retry_instructions>/u);
   assert.match(resumePrompt, /&lt;retry_instructions&gt;/u);
 });

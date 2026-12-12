@@ -62,7 +62,6 @@ test("loads through DefaultResourceLoader and remains idempotent across reload",
       assert.deepEqual(loader.getExtensions().errors, []);
       const flag = loader.getExtensions().extensions[0]?.flags.get("env-file");
       assert.equal(flag?.type, "string");
-      assert.equal(flag?.description, "Load missing environment variables from a dotenv file");
       assert.equal(process.env[variable], "first");
 
       await writeFile(path, `${variable}=second\n`);

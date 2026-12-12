@@ -678,9 +678,7 @@ async function busyEditOwnershipScenario() {
     await waitFor(() => harness.faux.state.callCount === 3, "edited-goal continuation");
     await harness.session.agent.waitForIdle();
     assert.equal(persistedGoalStatus(harness.session), null);
-    assert.ok(
-      harness.session.messages.map(userMessageText).some((text) => text.includes("updated objective supersedes")),
-    );
+    assert.ok(harness.session.messages.map(userMessageText).some((text) => text.includes("revised busy objective")));
   } finally {
     await harness.cleanup();
   }

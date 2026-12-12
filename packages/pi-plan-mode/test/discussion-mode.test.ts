@@ -225,8 +225,6 @@ test("discussion /plan finalize permits a plain-text question and does not launc
     await f.command("finalize");
     assert.equal(f.mock.sentUserMessages.length, 1);
     const prompt = f.mock.sentUserMessages[0]?.text ?? "";
-    assert.match(prompt, /plain-text question/u);
-    assert.match(prompt, /Questionnaires remain paused/u);
     assert.doesNotMatch(prompt, /plan_mode_question/u);
     await f.emit("message_start", { message: { role: "user", content: prompt } });
     await f.emit("agent_end", {

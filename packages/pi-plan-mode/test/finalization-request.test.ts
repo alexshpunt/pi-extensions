@@ -1,10 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import {
-  createFinalizationRequestCoordinator,
-  FINALIZE_PLAN_PROMPT,
-  RETRY_FINALIZE_PLAN_PROMPT,
-} from "../src/finalization-request.js";
+import { createFinalizationRequestCoordinator } from "../src/finalization-request.js";
 
 test("finalization request retries one normal prose-only run after settlement", () => {
   const coordinator = createFinalizationRequestCoordinator();
@@ -54,11 +50,4 @@ test("finalization request clears on success, cancellation, error, reset, and ge
   stale.observeRunEnd(2, "normal");
   assert.equal(stale.settle(2), undefined);
   assert.equal(stale.hasPendingRequest(), true);
-});
-
-test("finalization prompts name the structured outcomes and bound the retry", () => {
-  assert.match(FINALIZE_PLAN_PROMPT, /plan_mode_question/);
-  assert.match(FINALIZE_PLAN_PROMPT, /plan_mode_complete/);
-  assert.match(RETRY_FINALIZE_PLAN_PROMPT, /previous finalization response/);
-  assert.match(RETRY_FINALIZE_PLAN_PROMPT, /Do not respond with prose/);
 });

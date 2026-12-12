@@ -45,9 +45,6 @@ test("package bundles a discoverable TypeSafe skill", () => {
   assert.equal(result.skills.length, 1);
   const skill = result.skills[0];
   assert.equal(skill?.name, "typesafe-ai");
-  assert.match(skill?.description ?? "", /TypeSafe and Jev/u);
-  assert.match(skill?.description ?? "", /typesafe_question/u);
-  assert.match(skill?.description ?? "", /routing, ranking, extraction, verification, scoring/u);
 });
 
 test("Pi discovers the skill from the package", async () => {

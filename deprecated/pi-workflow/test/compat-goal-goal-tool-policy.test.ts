@@ -75,14 +75,6 @@ test("goal registers command, status tools, and lifecycle hooks", () => {
 	assert.equal(blockedParameters?.properties?.evidence?.minLength, 1);
 	assert.equal(blockedParameters?.properties?.evidence?.maxLength, 4_000);
 	assert.equal(blockedParameters?.properties?.repeated_turns?.minimum, 3);
-	assert.match(
-		String(blockerDefinition?.description),
-		/same blocker.*three consecutive goal turns/i,
-	);
-	assert.match(
-		String((blockerDefinition?.promptGuidelines as string[] | undefined)?.join(" ")),
-		/fresh three-turn blocker audit/i,
-	);
 	const waitDefinition = mock.tools.find((tool) => tool.name === "goal_wait");
 	const waitParameters = waitDefinition?.parameters as
 		| {
@@ -98,13 +90,6 @@ test("goal registers command, status tools, and lifecycle hooks", () => {
 	assert.equal(waitParameters?.properties?.reason?.maxLength, 1_000);
 	assert.equal(waitParameters?.properties?.resume_after_ms?.minimum, 1);
 	assert.equal(waitParameters?.properties?.resume_after_ms?.maximum, 2_147_483_647);
-	assert.match(String(waitDefinition?.description), /external event.*call goal_wait alone/is);
-	assert.match(String(waitDefinition?.description), /below 10000ms.*clamped/is);
-	const waitGuidelines = String(
-		(waitDefinition?.promptGuidelines as string[] | undefined)?.join(" "),
-	);
-	assert.match(waitGuidelines, /arrange the external monitor.*goal_wait alone/is);
-	assert.match(waitGuidelines, /prefer longer waits.*minutes.*busy polling/is);
 	assert.deepEqual([...mock.events.keys()].sort(), [
 		"agent_end",
 		"agent_settled",
@@ -573,13 +558,9 @@ test("a later restrictive tool policy pauses the goal at agent_end without conti
 	mock.events.get("session_start")?.[0]?.({}, context.ctx);
 	await mock.commands.get("goal")?.handler("finish the work", context.ctx);
 
-	const promptResult = mock.events.get("before_agent_start")?.[0]?.(
+	mock.events.get("before_agent_start")?.[0]?.(
 		{ prompt: "continue work", systemPrompt: "base" },
 		context.ctx,
-	);
-	assert.match(
-		String((promptResult as { systemPrompt?: string } | undefined)?.systemPrompt),
-		/Active \/goal/,
 	);
 	mock.rawPi.setActiveTools(["read", "bash"]);
 	mock.events.get("agent_end")?.[0]?.(

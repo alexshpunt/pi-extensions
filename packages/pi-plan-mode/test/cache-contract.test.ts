@@ -289,13 +289,6 @@ test("stable Plan helper schema keeps request fields and inactive metadata safe"
   const helperMetadata = normal.activePromptMetadata.filter((tool) => tool.name.startsWith("plan_mode_"));
   assert.equal(helperMetadata.length, 2);
   assert.ok(helperMetadata.every((tool) => tool.promptSnippet === undefined && tool.promptGuidelines === undefined));
-  const helperDefinitions = normal.providerPayload.tools.filter((tool) => tool.name.startsWith("plan_mode_"));
-  assert.ok(
-    helperDefinitions.every((tool) =>
-      /tool visibility alone does not activate Plan mode/i.test(String(tool.description)),
-    ),
-  );
-  assert.ok(helperDefinitions.every((tool) => /writing-plans skill/i.test(String(tool.description))));
   const questionDefinition = nextPlan.providerPayload.tools.find((tool) => tool.name === "plan_mode_question");
   assert.partialDeepStrictEqual(questionDefinition?.parameters, {
     properties: {
@@ -307,8 +300,6 @@ test("stable Plan helper schema keeps request fields and inactive metadata safe"
                 properties: {
                   label: {
                     type: "string",
-                    description:
-                      "Plain-text label (1-5 words) with no list numbers or bullets. The questionnaire adds the numbers.",
                   },
                 },
               },

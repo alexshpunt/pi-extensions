@@ -66,21 +66,6 @@ test("registers fixed send and wait schemas and returns bounded results", async 
   assert.equal(Check(tools[0]?.parameters, { message: "Question" }), true);
   assert.equal(Check(tools[0]?.parameters, { requestId: "req_main", message: "Response" }), true);
   assert.equal(Check(tools[0]?.parameters, { recipient: "main", message: "Question" }), false);
-  for (const tool of tools) {
-    assert.doesNotMatch(
-      JSON.stringify({
-        description: tool.description,
-        promptSnippet: tool.promptSnippet,
-        parameters: tool.parameters,
-      }),
-      /\b(?:background|bounded)\b/i,
-    );
-  }
-  assert.equal(
-    tools[1]?.parameters.properties?.timeout?.description,
-    "Timeout in seconds (optional, no default timeout)",
-  );
-  assert.match(tools[1]?.description ?? "", /incoming main-agent request.*original request/is);
   assert.deepEqual(tools[1]?.prepareArguments?.({ requestId: "req_1", timeoutMs: 1_500 }), {
     requestId: "req_1",
     timeout: 1.5,

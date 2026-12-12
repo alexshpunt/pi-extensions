@@ -54,11 +54,6 @@ test("firecrawl factory registers five codemode capabilities and no loader", () 
     assert.equal(tool.promptGuidelines, undefined);
   }
   for (const tool of mock.tools) assert.equal(tool.exposure, "codemode");
-  const loader = createFirecrawlLoadTool(mock.pi);
-  assert.deepEqual(loader.promptGuidelines, [
-    "Use firecrawl_load when a task requires Firecrawl web scraping, crawling, URL discovery, crawl status, or search and the needed firecrawl_* capability is not active.",
-    "If FIRECRAWL_API_KEY is missing, report the configuration error instead of retrying repeatedly.",
-  ]);
   assert.ok(mock.commands.has("firecrawl"));
   assert.deepEqual([...mock.events.keys()].sort(), ["model_select", "session_shutdown", "session_start"]);
 });

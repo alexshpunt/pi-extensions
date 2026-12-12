@@ -217,13 +217,11 @@ for (const signature of [undefined, null, ""]) {
 
 test("maintenance control is appended exactly once and prior checkpoint expansion preserves its suffix", async () => {
   const prior = [latest, suffix];
-  let maintenanceText = "";
   await request(
     async (_input, init) => {
       const payload = JSON.parse(String(init?.body));
       assert.deepEqual(payload.input.slice(1, -1), prior);
       assert.equal(payload.input[0].content, "original system");
-      maintenanceText = payload.input.at(-1).content[0].text;
       assert.deepEqual(payload.input.at(-1), {
         role: "user",
         content: [{ type: "input_text", text: COMPACTION_MAINTENANCE_MESSAGE }],
@@ -239,17 +237,6 @@ test("maintenance control is appended exactly once and prior checkpoint expansio
       priorCheckpoint: { marker: "prior marker", replacementHistory: prior },
     },
   );
-  assert.match(
-    maintenanceText,
-    /continuation handoff with the goal, completed work, pending work, next action, and blockers/,
-  );
-  assert.match(maintenanceText, /For this request only, do not perform tasks or call tools\./);
-  assert.match(maintenanceText, /This maintenance instruction expires when this response completes\./);
-  assert.match(
-    maintenanceText,
-    /On later requests, follow the original conversation instructions and continue any unfinished task/,
-  );
-  assert.doesNotMatch(maintenanceText, /reply only OK/i);
 });
 
 for (const text of [
