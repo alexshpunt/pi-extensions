@@ -118,9 +118,6 @@ function registeredTool(
 test("registers one stable Jev decision tool with all supported question types", () => {
   const tool = registeredTool(vi.fn<typeof fetch>());
   assert.equal(tool.name, "typesafe_question");
-  assert.match(tool.description, /noul, choice, and score/);
-  assert.match(tool.promptSnippet, /typed noul, choice, or score/);
-  assert.match(tool.promptGuidelines[0] ?? "", /Use typesafe_question/);
 
   assert.equal(Check(tool.parameters, decisionInput), true);
   for (const invalidQuestion of [

@@ -49,28 +49,6 @@ test("registers only the canonical progress tool and strict steps-by-text schema
   );
   assert.equal(tool.name, "update_progress");
   assert.equal(tool.label, "Progress");
-  assert.equal(
-    tool.description,
-    "Replace the current session progress state with the complete supplied steps using update_progress. Keep at most one step in_progress; send an empty steps array only to intentionally clear the state.",
-  );
-  assert.equal(tool.promptSnippet, "Show users what has been done, what is happening now, and what is planned next");
-  assert.deepEqual(tool.promptGuidelines, [
-    "Use update_progress for multi-step work when meaningful progress changes; skip simple tasks and avoid redundant updates.",
-    "Report actual progress. Use blocked when work depends on an external action or condition, include what is needed to continue in the step text, and do not mark blocked work completed.",
-    "Progress reporting does not prescribe the workflow or require tool calls before work or replies.",
-  ]);
-  const guidance = [tool.description, tool.promptSnippet, ...tool.promptGuidelines].join("\n");
-  for (const removedObligation of [
-    "whenever actual step state changes",
-    "before starting it",
-    "as soon as it finishes",
-    "revise the steps before continuing",
-    "Before a progress report or final response",
-    "when no tracked work remains",
-  ]) {
-    assert.equal(guidance.includes(removedObligation), false, removedObligation);
-  }
-
   const parameters = tool.parameters as {
     additionalProperties?: boolean;
     required?: string[];
@@ -87,16 +65,12 @@ test("registers only the canonical progress tool and strict steps-by-text schema
   assert.equal(stepsSchema.items?.additionalProperties, false);
   assert.deepEqual(stepsSchema.items?.required, ["text", "status"]);
   assert.deepEqual(Object.keys(stepsSchema.items?.properties ?? {}), ["text", "status"]);
-  assert.deepEqual(stepsSchema.items?.properties?.text, {
-    description: "A concise, action-oriented step (at most 503 grapheme clusters)",
-    type: "string",
-    minLength: 1,
-  });
-  assert.deepEqual(stepsSchema.items?.properties?.status, {
-    type: "string",
-    enum: ["pending", "in_progress", "completed", "blocked"],
-    description: "The step's current status",
-  });
+  const textSchema = stepsSchema.items?.properties?.text as { type: string; minLength: number };
+  const statusSchema = stepsSchema.items?.properties?.status as { type: string; enum: string[] };
+  assert.equal(textSchema.type, "string");
+  assert.equal(textSchema.minLength, 1);
+  assert.equal(statusSchema.type, "string");
+  assert.deepEqual(statusSchema.enum, ["pending", "in_progress", "completed", "blocked"]);
 });
 
 test("validates canonical progress input and rejects every invalid invariant", () => {

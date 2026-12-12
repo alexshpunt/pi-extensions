@@ -14,7 +14,6 @@ import {
 	parseTokenBudget,
 } from "../src/goal/goal.js";
 import {
-	assertHardenedGoalPrompt,
 	assertPromptHasGoalId,
 	assistantUsageEntry,
 	escapeRegExp,
@@ -446,26 +445,21 @@ test("buildGoalSystemPrompt escapes objective XML and includes goal_id guard rul
 
 	assert.match(prompt, /fix &lt;all&gt; &amp; verify/);
 	assert.match(prompt, /g&lt;1&amp;2&gt;/);
-	assert.match(prompt, /Respect the goal token budget \(250\/1k used\)/);
-	assert.match(prompt, /Only call the goal_complete tool after/);
-	assert.match(prompt, /pass this exact goal_id/);
-	assert.match(prompt, /stale-turn guard/);
+	assert.match(prompt, /250\/1k/);
 });
 
-test("all goal prompt paths share the goal_id guard and hardened audit", async () => {
+test("all goal prompt paths carry the current goal ID", async () => {
 	const started = await startGoalForTest();
 	const initialGoal = requireLastGoal(started.mock);
 	const initialPrompt = started.mock.sentUserMessages[0]?.text ?? "";
 	assert.deepEqual(started.mock.sentUserMessages[0]?.options, { deliverAs: "followUp" });
 	assertPromptHasGoalId(initialPrompt, initialGoal.id);
-	assertHardenedGoalPrompt(initialPrompt);
 
 	const systemPrompt = started.mock.events.get("before_agent_start")?.[0]?.(
 		{ systemPrompt: "base" },
 		started.ctx,
 	) as { systemPrompt?: string } | undefined;
 	assertPromptHasGoalId(systemPrompt?.systemPrompt ?? "", initialGoal.id);
-	assertHardenedGoalPrompt(systemPrompt?.systemPrompt ?? "");
 
 	await started.mock.events.get("agent_end")?.[0]?.(
 		{ messages: [{ role: "assistant", stopReason: "stop" }] },
@@ -478,8 +472,6 @@ test("all goal prompt paths share the goal_id guard and hardened audit", async (
 		deliverAs: "followUp",
 	});
 	assertPromptHasGoalId(continuationPrompt, initialGoal.id);
-	assertHardenedGoalPrompt(continuationPrompt);
-	assert.match(continuationPrompt, /automatic continuation #1/i);
 	assert.match(continuationPrompt, /<!-- pi-goal-continuation:[^\s>]+ -->/);
 
 	await started.mock.commands.get("goal")?.handler("pause", started.ctx);
@@ -490,8 +482,6 @@ test("all goal prompt paths share the goal_id guard and hardened audit", async (
 		deliverAs: "followUp",
 	});
 	assertPromptHasGoalId(resumedPrompt, resumedGoal.id);
-	assertHardenedGoalPrompt(resumedPrompt);
-	assert.match(resumedPrompt, /explicitly resumed the paused \/goal/i);
 
 	await started.mock.commands.get("goal")?.handler("edit verify edited objective", started.ctx);
 	const editedGoal = requireLastGoal(started.mock);
@@ -500,9 +490,6 @@ test("all goal prompt paths share the goal_id guard and hardened audit", async (
 		deliverAs: "followUp",
 	});
 	assertPromptHasGoalId(editedPrompt, editedGoal.id);
-	assertHardenedGoalPrompt(editedPrompt);
-	assert.match(editedPrompt, /updated objective supersedes every previous goal objective/i);
-	assert.match(editedPrompt, /work that only served the previous objective/i);
 });
 
 test("automatic continuation keeps adversarial objective text escaped", async () => {

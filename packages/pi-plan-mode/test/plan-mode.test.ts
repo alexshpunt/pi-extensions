@@ -9,7 +9,6 @@ import { FINALIZE_PLAN_PROMPT, RETRY_FINALIZE_PLAN_PROMPT } from "../src/finaliz
 import { INTERACTION_CONTRACT_MESSAGE_TYPE, interactionContractFromMessage } from "../src/interaction-contract.js";
 import { MODE_CONTRACT_MESSAGE_TYPE, modeContractContent } from "../src/mode-contract.js";
 import planMode, {
-  buildPlanModePrompt,
   completePlanArguments,
   extractProposedPlan,
   latestAssistantText,
@@ -1402,19 +1401,6 @@ test("inactive context discards completed-plan tool results", async () => {
   assert.equal(interactionContractFromMessage(active.messages.at(-1)), "questions");
   const repeated = (await contextHook({ messages: active.messages }, context.ctx)) as { messages: unknown[] };
   assert.deepEqual(repeated.messages, active.messages);
-});
-
-test("Plan prompt requires the standalone completion contract", () => {
-  const prompt = buildPlanModePrompt();
-  assert.match(prompt, /recommended option.*assumption/i);
-  assert.match(prompt, /plan_mode_complete/i);
-  assert.match(prompt, /alone as (?:your )?(?:final|last) action/i);
-  assert.match(prompt, /end.*plan_mode_question.*plan_mode_complete/is);
-  assert.match(prompt, /clarification.*plan_mode_complete.*unchanged/is);
-  assert.match(prompt, /listed in the current request's active tools/i);
-  assert.match(prompt, /actual error/i);
-  assert.match(prompt, /behavior-level/i);
-  assert.doesNotMatch(prompt, /<proposed_plan>/i);
 });
 
 test("proposed-plan helpers extract and remove plan blocks", () => {

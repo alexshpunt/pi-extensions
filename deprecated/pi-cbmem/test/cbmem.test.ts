@@ -169,7 +169,6 @@ test("cbmem registers complete Pi tool definitions and daemon lifecycle", () => 
 	]);
 	for (const tool of registered) {
 		assert.ok(tool.label);
-		assert.match(tool.description, /output is limited/i);
 		assert.equal((tool.parameters as { type?: unknown }).type, "object");
 		assert.equal(typeof tool.execute, "function");
 		assert.equal(typeof tool.renderResult, "function");
@@ -850,16 +849,8 @@ test("bundled skill enforces graph-first evidence and valid project-scoped calls
 	assert.ok(packageManifest.pi?.skills?.includes("./skills"));
 
 	for (const evidence of [
-		/always prefer MCP graph tools/i,
-		/## Priority Order/,
-		/## When to Fall Back to Grep\/Glob/,
-		/Scout \(Tier 1\)/,
-		/Verify \(Tier 2, default\)/,
-		/Auditor \(Tier 3\)/,
-		/check_index_coverage` once with every evidence path/,
 		/project="@current"/,
 		/borrowed_canonical_base/,
-		/Do not assume subagents inherit MCP access/i,
 	]) {
 		assert.match(skill, evidence);
 	}

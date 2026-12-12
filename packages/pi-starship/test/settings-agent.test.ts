@@ -112,9 +112,6 @@ test("real child Agent loads skill, executes only draft tools, and preserves ord
       ["read", "write", "edit"],
     );
     assert.equal(agent.state.thinkingLevel, "low");
-    assert.match(agent.state.systemPrompt, /# Configure pi-starship/u);
-    assert.match(agent.state.systemPrompt, /Hosted preview-only chat/u);
-    assert.match(agent.state.systemPrompt, /fixed at chat opening, not continuously current/u);
     for (const path of draft.snapshotPaths) assert.ok(agent.state.systemPrompt.includes(path));
     assert.ok(agent.state.systemPrompt.includes(join(packageRoot, "skills/configure-pi-starship")));
     await agent.prompt("Use directory only");

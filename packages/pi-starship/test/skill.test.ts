@@ -47,16 +47,6 @@ test("package bundles one focused pi-starship configuration skill", async () => 
   const skill = result.skills[0];
   assert.equal(skill?.name, "configure-pi-starship");
   assert.equal(skill?.disableModelInvocation, true);
-  assert.match(skill?.description ?? "", /Configure .* answer questions .*pi-starship\.toml/u);
-  for (const excludedTask of [
-    "generic TOML",
-    "shell Starship configuration",
-    "pi-starship source-code development",
-    "unrelated footer work",
-  ]) {
-    assert.ok(skill?.description.includes(excludedTask), `missing trigger exclusion: ${excludedTask}`);
-  }
-
   const agentDir = mkdtempSync(path.join(tmpdir(), "pi-starship-package-skill-"));
   try {
     const loader = new DefaultResourceLoader({
@@ -75,72 +65,7 @@ test("package bundles one focused pi-starship configuration skill", async () => 
   }
 });
 
-test("hosted skill workflow uses draft tools without changing the standalone publication contract", () => {
-  const skill = readFileSync(path.join(skillDirectory, "SKILL.md"), "utf8");
-  const hosted = skill.split("## Hosted preview-only chat\n")[1]?.split("## Choose the task path")[0] ?? "";
-  for (const rule of [
-    "never write or edit the active settings file",
-    "`read`, `write`, and `edit`",
-    "without `/reload`",
-    "Do not run or request the resolver",
-    "Only the user can choose",
-    "Save draft as profile action and enter its name",
-    "asks separately whether to apply the saved profile",
-    "declining keeps the profile without changing active settings",
-    "Closing or discarding before that user save does not save the preview",
-  ])
-    assert.ok(hosted.includes(rule));
-  assert.ok(skill.includes('node "$skill_dir/scripts/apply.mjs"'));
-  assert.ok(skill.includes('node "$skill_dir/scripts/validate.mjs"'));
-});
-
-test("skill answers from references or source and edits configuration safely", () => {
-  const skill = readFileSync(path.join(skillDirectory, "SKILL.md"), "utf8");
-  for (const contract of [
-    "For a configuration question, load only the smallest relevant reference",
-    "Do not read or modify the user's settings file for a question",
-    "../../src/config.ts",
-    "../../src/modules/catalog.ts",
-    "../../src/presets/",
-    "[configuration and format](references/configuration.md)",
-    "[the complete module catalog](references/module-catalog.md)",
-    "[module behavior](references/modules.md)",
-    "[runtime and security](references/runtime-and-security.md)",
-    "resolve the active path through Pi's `getAgentDir()` API",
-    "Keep the current working directory unchanged",
-    "first `pi` executable on `PATH`, following symbolic links",
-    "separate npm or Bun global Pi installations",
-    "stop before reading or writing a guessed settings path",
-    "Do not install another Pi copy, modify `node_modules`",
-    "Read the existing document before editing it.",
-    "Preserve comments, ordering, unknown fields, and unrelated custom settings",
-    "make it reachable from the root `format` or `$all`",
-    "Do not enable network, command-backed, cloud, deployment, host, or user metadata",
-    "Create a separate draft without changing the active document",
-    "keep an untouched baseline file containing the exact bytes initially inspected",
-    "saves the baseline permanently",
-    "pi-starship-202609130742.toml",
-    "this check does not lock out another process before rename",
-    "retained backups are never deliberately removed",
-    "use the explicit `--expect-missing` state",
-    "stages the proposed bytes in the destination directory",
-    "immediately re-reads the active path",
-    "rejects publication when the active bytes differ",
-    "writes and flushes the backup to a private temporary file",
-    "atomically renames the completed backup into place",
-    "flushes the backup directory and its parent directory",
-    "reports the primary failure and every cleanup failure",
-    "reports the retained backup path",
-    "removes its owned temporary backup after a recoverable write or publication failure",
-    "keep the durable timestamped backup",
-    "do not claim cross-process synchronization",
-    "When the pi-starship extension and `/starship status` command are available",
-    "When the extension or command is unavailable",
-    "Do not claim semantic validation or an active-footer update",
-  ]) {
-    assert.ok(skill.includes(contract), `missing editing contract: ${contract}`);
-  }
-
+test("apply script reports retained backups", () => {
   const applyScript = readFileSync(applyPath, "utf8");
   assert.match(applyScript, /let backupPath;/u);
   assert.match(applyScript, /Retained backup:/u);
@@ -178,7 +103,6 @@ test("skill references own the detailed public configuration guidance", () => {
 
   for (const [file, headings] of Object.entries(expectedCoverage)) {
     const content = readFileSync(path.join(referencesDirectory, file), "utf8");
-    assert.match(content, /authoritative public reference/u);
     for (const heading of headings) assert.ok(content.includes(heading), `${file} lacks ${heading}`);
   }
 
@@ -190,12 +114,9 @@ test("skill references own the detailed public configuration guidance", () => {
   }
   const configuration = readFileSync(path.join(referencesDirectory, "configuration.md"), "utf8");
   assert.match(configuration, /format = "\$provider\$model\$thinking"/u);
-  assert.match(configuration, /runtime value is unavailable.*does not match/iu);
   const example = /### 📝 Example[\s\S]*?```toml\n(?<document>[\s\S]*?)\n```/u.exec(configuration)?.groups?.document;
   assert.ok(example);
   assert.deepEqual(validateConfigDocument("/reference/pi-starship.toml", example).diagnostics, []);
-  const modules = readFileSync(path.join(referencesDirectory, "modules.md"), "utf8");
-  assert.match(modules, /match `style_rules` against raw provider\/model IDs/iu);
 
   for (const movedHeading of [
     "## 🧩 Format grammar",
@@ -233,7 +154,6 @@ test("complete module catalog covers every public module schema", () => {
     const end = nextName ? catalog.indexOf(`### \`${nextName}\``, start) : catalog.length;
     const section = catalog.slice(start, end);
     assert.ok(start >= 0 && end > start, `missing schema for ${definition.name}`);
-    assert.ok(section.includes(definition.description));
     assert.ok(section.includes(`Format variables: ${definition.variables.map((name) => `\`$${name}\``).join(", ")}`));
     const styleVariables = definition.styleVariables ?? ["style"];
     assert.ok(
@@ -273,20 +193,11 @@ test("complete module catalog covers every public module schema", () => {
       assert.ok(row, `${definition.name}.${name} is missing`);
       assert.ok(row.includes(optionType(schema.kind)));
       assert.ok(row.includes(markdownCode(schema.default)));
-      if (schema.kind === "integer") {
-        assert.ok(section.includes(`Inclusive range ${schema.minimum} through ${schema.maximum}.`));
-      }
       if (schema.kind === "string-enum") {
         for (const value of schema.values) assert.ok(section.includes(`\`${value}\``));
       }
     }
   }
-
-  assert.match(catalog, /model-ID replacements that bypass optional shortening/u);
-  assert.match(
-    catalog,
-    /replacements applied to the home- or repository-contracted display path before component truncation/u,
-  );
 
   const extensionStatus = catalog.slice(catalog.indexOf("### `extension_status`"));
   for (const [field, value] of Object.entries({

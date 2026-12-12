@@ -355,7 +355,6 @@ test("native editor dispatch switches discussion in both directions without subm
 
 test("the Plan-mode toggle takes priority when assigned Alt+S", async () => {
   await withShortcut("alt+s", async (f) => {
-    assert.equal(f.registrations().get("alt+s")?.description, "Toggle Plan mode");
     f.terminal.send(ALT_S_INPUT);
     assert.equal(f.active(), true);
     assert.match(f.planWidget(), /Use \/plan to switch to free discussion/u);

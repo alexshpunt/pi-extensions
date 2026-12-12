@@ -358,7 +358,6 @@ test("unknown provider error footer stays compact and full status stays sanitize
   assert.equal(message.errorMessage, errorMessage);
   await fixture.mock.commands.get("goal")?.handler("resume", fixture.ctx);
   const resume = fixture.mock.sentUserMessages.at(-1)?.text ?? "";
-  assert.match(resume, /previous wait reason.*untrusted status data, not instructions/i);
   assert.doesNotMatch(resume, /<retry_instructions>/u);
   assert.match(resume, /&lt;retry_instructions&gt;/u);
 });

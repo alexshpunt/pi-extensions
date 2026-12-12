@@ -78,6 +78,10 @@ try {
     }\n`,
   );
   const packagePath = path.resolve("packages/pi-sync");
+  const skillFile = await fs.readFile(path.join(packagePath, "skills/configure-pi-sync/SKILL.md"), "utf8");
+  const skillBody = skillFile.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/u, "").trim();
+  assert.ok(skillBody);
+  const encodedSkillBody = JSON.stringify(skillBody).slice(1, -1);
   child = spawn(
     process.execPath,
     [
@@ -192,8 +196,8 @@ try {
   }
   function assertSkillCatalog(systemPrompt: string) {
     assert.match(systemPrompt, /<name>configure-pi-sync<\/name>/u);
-    assert.match(systemPrompt, /<description>Explain Pi Sync settings/u);
-    assert.doesNotMatch(systemPrompt, /name the exact row in \*\*\/sync → Settings\*\*/u);
+    assert.match(systemPrompt, /<description>[^<]+<\/description>/u);
+    assert.ok(!systemPrompt.includes(encodedSkillBody));
   }
   await prompt("How do I compare two Git branches without changing them?");
   assert.equal(requests.length, 1);
@@ -224,12 +228,7 @@ try {
     const request = latestUserMessage();
     assert.match(request, /<skill name=\\"configure-pi-sync/u);
     assert.ok(request.includes(message));
-    assert.ok(request.includes("name the exact row in **/sync → Settings**"));
-    assert.ok(request.includes("Do not edit `pi-sync.json` with a file tool or script"));
-    assert.ok(request.includes("start with read-only local checks"));
-    assert.ok(request.includes("For retired `.syncignore` support"));
-    assert.ok(request.includes("Do not start, stop, replace, or authorize any owner"));
-    assert.ok(request.includes("Do not substitute another remote read"));
+    assert.ok(request.includes(encodedSkillBody));
     assert.doesNotMatch(request, /settings\.cas|needsUpgrade/u);
   }
   const beforeReload = requests.length;
@@ -240,7 +239,8 @@ try {
   await prompt("Where can I check which folders Pi Sync skips?");
   assertSkillCatalog(latestSystemPrompt());
   await prompt("/skill:configure-pi-sync What changed after reload?");
-  assert.match(latestUserMessage(), /name the exact row in \*\*\/sync → Settings\*\*/u);
+  assert.match(latestUserMessage(), /<skill name=\\"configure-pi-sync/u);
+  assert.ok(latestUserMessage().includes(encodedSkillBody));
   assert.match(latestUserMessage(), /What changed after reload\?/u);
   cli.stdin?.end();
   assert.equal(await exited, 0, stderr);

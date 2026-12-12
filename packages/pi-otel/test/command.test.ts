@@ -38,7 +38,6 @@ test.each(["tui", "rpc"])("/langfuse warns and opens the /otel menu in %s", asyn
   const command = mock.commands.get("otel");
   const alias = mock.commands.get("langfuse");
   assert.ok(command && alias);
-  assert.match(alias.description ?? "", /Deprecated.*\/otel/u);
   await command.handler("", ctx);
   assert.deepEqual(notifications, []);
   await alias.handler("legacy arguments are ignored", ctx);

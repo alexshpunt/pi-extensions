@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, watch, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, watch, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { type AssistantMessage, createAssistantMessageEventStream } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -37,7 +37,9 @@ export default function settingsChatSmokeFixture(pi: ExtensionAPI) {
       const system = context.messages[0];
       assert.ok(system?.role === "system");
       const prompt = typeof system.content === "string" ? system.content : "";
-      record.skillLoaded = prompt.includes("# Configure pi-starship") && prompt.includes("Hosted preview-only chat");
+      const skillDirectory = /Skill base directory: ([^\n]+)/u.exec(prompt)?.[1];
+      assert.ok(skillDirectory);
+      record.skillLoaded = prompt.includes(readFileSync(join(skillDirectory, "SKILL.md"), "utf8"));
       record.tools = system.toolsAdded?.map((tool) => tool.name) ?? [];
       record.draftPath = /Draft path: ([^\n]+)/u.exec(prompt)?.[1] ?? "";
       assert.equal(record.skillLoaded, true);
@@ -77,8 +79,6 @@ export default function settingsChatSmokeFixture(pi: ExtensionAPI) {
             },
           ];
       if (toolsNeeded && !second) {
-        const skillDirectory = /Skill base directory: ([^\n]+)/u.exec(prompt)?.[1];
-        assert.ok(skillDirectory);
         content.unshift({
           type: "toolCall",
           id: `read-${record.requests}`,

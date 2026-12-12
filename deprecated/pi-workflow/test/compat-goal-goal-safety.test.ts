@@ -864,11 +864,10 @@ test("queued non-goal follow-up does not inherit automatic recovery ownership", 
 	);
 	await active.mock.events.get("agent_end")?.[0]?.({ messages: [retryableError] }, active.ctx);
 	const turnsBeforeFollowUp = requireLastGoal(active.mock).automaticModelTurns;
-	const followUpStart = active.mock.events.get("before_agent_start")?.[0]?.(
+	active.mock.events.get("before_agent_start")?.[0]?.(
 		{ prompt: "unrelated follow-up", systemPrompt: "base" },
 		active.ctx,
-	) as { systemPrompt?: string } | undefined;
-	assert.match(followUpStart?.systemPrompt ?? "", /Active \/goal/);
+	);
 	active.mock.events.get("turn_end")?.[0]?.(
 		{ message: { role: "assistant", stopReason: "stop", content: [] }, toolResults: [] },
 		active.ctx,

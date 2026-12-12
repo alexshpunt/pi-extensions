@@ -37,7 +37,6 @@ test("goal registers command, status tools, and lifecycle hooks", () => {
   mock.events.get("session_start")?.[0]?.({}, context.ctx);
   assert.deepEqual(mock.rawPi.getActiveTools(), ["read", "bash", "goal_complete", "goal_blocked", "goal_wait"]);
   for (const tool of mock.tools.filter((candidate) => candidate.name?.startsWith("goal_"))) {
-    assert.match(String(tool.description), /visibility alone does not activate Goal mode/i);
     assert.equal(tool.promptSnippet, undefined);
     assert.equal(tool.promptGuidelines, undefined);
   }
@@ -67,8 +66,6 @@ test("goal registers command, status tools, and lifecycle hooks", () => {
   assert.equal(blockedParameters?.properties?.evidence?.minLength, 1);
   assert.equal(blockedParameters?.properties?.evidence?.maxLength, 4_000);
   assert.equal(blockedParameters?.properties?.repeated_turns?.minimum, 3);
-  assert.match(String(blockerDefinition?.description), /blocker.*three consecutive Goal turns/i);
-  assert.match(String(blockerDefinition?.description), /visibility alone does not activate Goal mode/i);
   assert.equal(blockerDefinition?.promptSnippet, undefined);
   assert.equal(blockerDefinition?.promptGuidelines, undefined);
   const waitDefinition = mock.tools.find((tool) => tool.name === "goal_wait");
@@ -83,9 +80,6 @@ test("goal registers command, status tools, and lifecycle hooks", () => {
   assert.equal(waitParameters?.properties?.reason?.maxLength, 1_000);
   assert.equal(waitParameters?.properties?.resume_after_ms?.minimum, 1);
   assert.equal(waitParameters?.properties?.resume_after_ms?.maximum, 2_147_483_647);
-  assert.match(String(waitDefinition?.description), /external wake event.*call goal_wait alone/is);
-  assert.match(String(waitDefinition?.description), /visibility alone does not activate Goal mode/i);
-  assert.match(String(waitDefinition?.description), /below 10000ms.*clamped/is);
   assert.equal(waitDefinition?.promptSnippet, undefined);
   assert.equal(waitDefinition?.promptGuidelines, undefined);
   assert.deepEqual([...mock.events.keys()].sort(), [

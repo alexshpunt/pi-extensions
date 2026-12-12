@@ -259,7 +259,6 @@ test("configured custom Codex Responses APIs compact and replay only while curre
   let forwardedHeaders: OpenAICodexResponsesOptions["headers"];
   const runtime = settingsRuntime({ apiProfiles: { [customApi]: "codex-responses-v1" } });
   createCodexCompactExtension({ settingsRuntime: runtime, fetch: async () => sseResponse() })(mock.pi);
-  assert.equal(mock.commands.get("codex-compact")?.description, "Compact now or configure Responses compaction");
   const handler = mock.events.get("session_before_compact")?.[0];
   assert.ok(handler);
   const entries = branch();

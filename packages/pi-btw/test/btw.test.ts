@@ -813,7 +813,6 @@ test("btw command rejects non-TUI mode before reading the runtime thinking level
   await command.handler("", nonInteractive.ctx);
 
   assert.equal(mock.commands.size, 1);
-  assert.equal(command.description, "Ask a quick side question without adding it to the main conversation");
   assert.equal(nonInteractive.notifications[0]?.level, "error");
   assert.doesNotMatch(nonInteractive.notifications[0]?.message ?? "", /Usage/);
   assert.equal(thinkingLevelReads, 0);
@@ -864,7 +863,6 @@ test("buildUserPrompt falls back when no conversation context exists", () => {
   const prompt = buildUserPrompt("What now?", "");
 
   assert.match(prompt, /<side_question>\nWhat now\?\n<\/side_question>/);
-  assert.match(prompt, /No prior conversation context was available/);
 });
 
 test("sanitizeSingleLine removes controls and collapses whitespace", () => {

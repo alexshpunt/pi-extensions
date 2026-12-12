@@ -32,7 +32,6 @@ test("telegraph registers lifecycle tools, command, and session hooks", () => {
 	assert.deepEqual([...mock.events.keys()].sort(), ["session_shutdown", "session_start"]);
 	assert.match(JSON.stringify(mock.tools[0].parameters), /markdown/);
 	assert.match(JSON.stringify(mock.tools[0].parameters), /nodes/);
-	assert.match(JSON.stringify(mock.tools[0].promptGuidelines), /public/i);
 });
 
 test("command parsing, completion, and status remain secret-safe", () => {

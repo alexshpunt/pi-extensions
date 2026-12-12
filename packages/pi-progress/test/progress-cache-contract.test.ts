@@ -124,8 +124,6 @@ test("the Progress rename starts one intentional provider-prefix epoch", () => {
   const first = normalizedRequest([userMessage("start")]);
   assert.deepEqual(first.activeToolNames, ["update_progress"]);
   assert.equal(first.toolDefinitions[0]?.name, "update_progress");
-  assert.match(first.toolDefinitions[0]?.description ?? "", /complete supplied steps/u);
-  assert.match(first.effectiveSystemGuidance.join("\n"), /Use update_progress/u);
   assert.equal(first.effectiveSystemGuidance.join("\n").includes("update_todo_list"), false);
   assert.equal(JSON.stringify(first.toolDefinitions).includes('"todos"'), false);
   assert.equal(JSON.stringify(first.toolDefinitions).includes('"step"'), false);

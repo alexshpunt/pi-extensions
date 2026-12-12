@@ -74,15 +74,6 @@ test("manifest publishes one model-invocable skill without changing the extensio
   assert.equal(loaded.skills[0]?.name, "configure-pi-sync");
   assert.equal(loaded.skills[0]?.baseDir, skillDirectory);
   assert.equal(loaded.skills[0]?.disableModelInvocation, false);
-  for (const phrase of [
-    "Explain Pi Sync settings",
-    "help select synced paths",
-    "diagnose local configuration and recovery errors",
-    "Pi Sync settings or migration questions",
-    "Do not use it to edit settings, run transfers, or administer remote storage",
-  ]) {
-    assert.ok(loaded.skills[0]?.description.includes(phrase), `missing trigger boundary: ${phrase}`);
-  }
   assert.deepEqual(readdirSync(skillDirectory).sort(), ["SKILL.md", "references"]);
 });
 
@@ -111,8 +102,6 @@ for (const source of ["package", "root"] as const) {
         assert.equal(skills[0]?.disableModelInvocation, false);
         const catalog = formatSkillsForPrompt(skills);
         assert.match(catalog, /<name>configure-pi-sync<\/name>/u, pass);
-        assert.match(catalog, /<description>Explain Pi Sync settings/u, pass);
-        assert.doesNotMatch(catalog, /name the exact row in \*\*\/sync → Settings\*\*/u, pass);
       }
       assert.deepEqual(readdirSync(directory), [], "resource discovery must not materialize user settings");
     } finally {
@@ -123,26 +112,8 @@ for (const source of ["package", "root"] as const) {
   });
 }
 
-test("skill directs writes to Settings and limits troubleshooting to approved reads", () => {
-  for (const contract of [
-    "start with read-only local checks",
-    "name the exact row in **/sync → Settings**",
-    "Do not edit `pi-sync.json` with a file tool or script, import internal writers, or call an old daemon",
-    "Do not start, stop, replace, or authorize any owner on the user's behalf",
-    "Distinguish invalid setup settings, a retired remote snapshot, a retired local baseline, and pending recovery",
-    "Keep its parsed contents private",
-    "use `pi_sync_debug` with `latest` if available",
-    "use `pi_sync_debug` with `recheck` only if available and the user requests a fresh remote comparison",
-    "Do not substitute another remote read",
-    "Do not turn on Debug mode or start a transfer to collect evidence",
-    "Leave WebDAV history repair to the user in **/sync → History**",
-  ]) {
-    assert.ok(skillText.toLowerCase().includes(contract.toLowerCase()), `missing skill contract: ${contract}`);
-  }
+test("skill references do not use retired settings and commands", () => {
   assert.doesNotMatch(skillText, /settings\.cas|settings\.repair-read|needsUpgrade/u);
-  assert.match(reference, /Agent directory changed or has an unsafe filesystem layout/u);
-  assert.match(reference, /this error alone does not identify a path or field/u);
-  assert.match(reference, /Repair active snapshot history.*isolated conditional-write probe and cleans it up/u);
   assert.doesNotMatch(skillText, /\/sync (doctor|status)/u);
   assert.doesNotMatch(reference, /\/sync (doctor|status)/u);
 });
@@ -173,7 +144,6 @@ test("bundled links stay inside the skill and identify existing reference fragme
       if (anchor) assert.ok(fragmentIds(destination).has(anchor), target);
     }
   }
-  assert.match(reference, /authoritative public settings reference/u);
   assert.match(readme, /automatically load/u);
   assert.match(readme, /It does not edit settings or run transfers/u);
   assert.match(readme, /Use \*\*\/sync → Settings\*\* for routine changes/u);

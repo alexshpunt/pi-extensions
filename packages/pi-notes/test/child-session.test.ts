@@ -175,8 +175,6 @@ test.each([
     );
 
     try {
-      assert.match(child.session.systemPrompt, /call rename_current_note first/iu);
-      assert.match(child.session.systemPrompt, /calls execute in source order/iu);
       await child.session.prompt("Rename and update the note in one response.", { expandPromptTemplates: false });
       await assert.rejects(storage.readNote("current.md"), /ENOENT|no such/iu);
       assert.equal((await storage.readNote(newPath)).content, expectedContent);

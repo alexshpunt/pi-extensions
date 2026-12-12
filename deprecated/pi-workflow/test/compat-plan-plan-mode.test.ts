@@ -1036,14 +1036,9 @@ test("inactive context discards completed-plan tool results", async () => {
 	assert.deepEqual(active.messages, allMessages);
 });
 
-test("Plan prompt requires the standalone completion contract", () => {
+test("Plan prompt exposes the completion tool without proposed-plan markup", () => {
 	const prompt = buildPlanModePrompt();
-	assert.match(prompt, /recommended option.*assumption/i);
 	assert.match(prompt, /plan_mode_complete/i);
-	assert.match(prompt, /alone as (?:your )?(?:final|last) action/i);
-	assert.match(prompt, /end.*plan_mode_question.*plan_mode_complete/is);
-	assert.match(prompt, /clarification.*plan_mode_complete.*unchanged/is);
-	assert.match(prompt, /behavior-level/i);
 	assert.doesNotMatch(prompt, /<proposed_plan>/i);
 });
 

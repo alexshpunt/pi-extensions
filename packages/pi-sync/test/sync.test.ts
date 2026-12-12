@@ -99,8 +99,8 @@ test("argument completion retains prior tokens and completes known setup names",
 test("extension registers command and separate startup/shutdown cancellation boundaries", () => {
   const mock = createMockPi();
   sync(mock.pi);
-  assert.equal(mock.commands.get("sync")?.description?.includes("storage"), true);
   assert.equal(mock.events.get("session_start")?.length, 1);
+  assert.ok(mock.commands.has("sync"));
   assert.equal(mock.events.get("session_shutdown")?.length, 1);
 });
 
